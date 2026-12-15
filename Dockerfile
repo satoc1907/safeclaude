@@ -1,7 +1,7 @@
 # ---- ステージ1: rtkをAlpine(musl)で静的リンクビルド ----
 FROM rust:alpine AS rtk-builder
 RUN apk add --no-cache musl-dev
-RUN cargo install --git https://github.com/rtk-ai/rtk
+RUN cargo install --git https://github.com/rtk-ai/rtk rtk
 
 # ---- ステージ2: 本体 (node:22-slim = Bookwormのまま) ----
 FROM node:22-slim
