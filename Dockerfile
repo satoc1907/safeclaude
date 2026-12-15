@@ -1,7 +1,7 @@
 # ---- ステージ1: rtkをAlpine(musl)で静的リンクビルド ----
 FROM rust:alpine AS rtk-builder
 RUN apk add --no-cache musl-dev
-RUN cargo install --git https://github.com/rtk-ai/rtk
+RUN cargo install --git https://github.com/rtk-ai/rtk rtk
 
 # ---- Node供給用 donor ステージ ----
 FROM node:22-slim AS node-donor
