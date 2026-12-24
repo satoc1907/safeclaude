@@ -26,12 +26,15 @@ Arguments:
 Options:
   -b, --build     Dockerイメージを強制的に再ビルド
   -c, --continue  前回のセッションを再開（claude -c 相当）
+      --no-discord  Discord に接続せず、ターミナルの Claude Code だけを起動
+                  （複数のワークスペースを同時に動かすとき、会話が Discord 上で混ざらない）
   -r, --ro-dir    追加の読み取り専用マウント (複数指定可)
   -h, --help      このヘルプを表示
 
 Examples:
   $(basename "$0")                          # カレントディレクトリで起動（新規セッション）
   $(basename "$0") -c                       # 前回のセッションを再開
+  $(basename "$0") --no-discord             # Discord なしで起動
   $(basename "$0") ~/projects/myapp         # 指定ディレクトリで起動
   $(basename "$0") -c ~/projects/myapp      # 指定ディレクトリで前回セッション再開
   $(basename "$0") -b ~/projects/myapp      # イメージ再ビルドして起動
@@ -49,6 +52,7 @@ EOF
 # Parse arguments
 FORCE_BUILD=false
 CONTINUE_SESSION=false
+NO_DISCORD=false
 EXTRA_RO_MOUNTS=()
 WORKSPACE_DIR=""
 
@@ -60,6 +64,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -c|--continue)
             CONTINUE_SESSION=true
+            shift
+            ;;
+        --no-discord)
+            NO_DISCORD=true
             shift
             ;;
         -r|--ro-dir)
@@ -97,6 +105,9 @@ echo "  Memory (会話履歴): $WORKSPACE_DIR/.claude-memory"
 echo "  Log (Markdown版): $WORKSPACE_DIR/.claude-logs"
 if [[ "$CONTINUE_SESSION" == true ]]; then
     echo "  Mode: 前回セッション再開 (-c)"
+fi
+if [[ "$NO_DISCORD" == true ]]; then
+    echo "  Discord: 使いません (--no-discord)"
 fi
 if [[ ${#EXTRA_RO_MOUNTS[@]} -gt 0 ]]; then
     for d in "${EXTRA_RO_MOUNTS[@]}"; do
@@ -147,6 +158,14 @@ if [[ "$CONTINUE_SESSION" == true ]]; then
     ENV_OPTS+=(-e "CLAUDE_CONTINUE=1")
 fi
 
+# --no-discord: Discord に接続しない。
+# entrypoint が --channels を付けずに起動し、Discord プラグインも無効にする（要・対応済みイメージ）。
+# 加えて下で channels ディレクトリ（bot token）をマウントしないので、
+# 再ビルド前の古いイメージでもトークンが無く、Discord には繋がらない。
+if [[ "$NO_DISCORD" == true ]]; then
+    ENV_OPTS+=(-e "CLAUDE_NO_DISCORD=1")
+fi
+
 # 認証情報永続化用ディレクトリ
 # 単一ファイルのbind mountだとClaude Codeのatomic rename書き込みが失敗するため、
 # ディレクトリごとマウントし、entrypoint.shがコピーイン/コピーアウトする
@@ -183,13 +202,16 @@ fi
 # Discord channel の状態（bot token / allowlist）を永続化
 # 条件付きマウントだと、コンテナ内で /discord:configure しても --rm で設定が消え、
 # Bot がトークン無しで即終了する（メッセージが届かない）ため、無条件で作成してマウントする
-CHANNELS_DIR="$HOME/.claude/channels"
-mkdir -p "$CHANNELS_DIR"
-CONFIG_MOUNTS+=(-v "$CHANNELS_DIR:/home/claude/.claude/channels")
-if [[ ! -f "$CHANNELS_DIR/discord/.env" ]]; then
-    echo "⚠️  Discord未設定です。起動後に /discord:configure <BOT_TOKEN> を実行してください"
-    echo "    設定は $CHANNELS_DIR に永続化されます"
-    echo ""
+# --no-discord のときは bot token をコンテナに渡さない
+if [[ "$NO_DISCORD" != true ]]; then
+    CHANNELS_DIR="$HOME/.claude/channels"
+    mkdir -p "$CHANNELS_DIR"
+    CONFIG_MOUNTS+=(-v "$CHANNELS_DIR:/home/claude/.claude/channels")
+    if [[ ! -f "$CHANNELS_DIR/discord/.env" ]]; then
+        echo "⚠️  Discord未設定です。起動後に /discord:configure <BOT_TOKEN> を実行してください"
+        echo "    設定は $CHANNELS_DIR に永続化されます"
+        echo ""
+    fi
 fi
 # .claude.json は直接マウントするとホスト固有パス情報でClaude Codeの起動がブロックされるため、
 # 一時パスにread-onlyでマウントし、entrypoint.sh がフィルタしてからコピーする
