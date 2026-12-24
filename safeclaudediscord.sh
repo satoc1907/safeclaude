@@ -94,6 +94,7 @@ WORKSPACE_DIR="$(cd "$WORKSPACE_DIR" 2>/dev/null && pwd)" || {
 echo "=== SafeClaude ==="
 echo "  Workspace (読み書き可): $WORKSPACE_DIR"
 echo "  Memory (会話履歴): $WORKSPACE_DIR/.claude-memory"
+echo "  Log (Markdown版): $WORKSPACE_DIR/.claude-logs"
 if [[ "$CONTINUE_SESSION" == true ]]; then
     echo "  Mode: 前回セッション再開 (-c)"
 fi
@@ -202,6 +203,15 @@ fi
 MEMORY_DIR="$WORKSPACE_DIR/.claude-memory"
 mkdir -p "$MEMORY_DIR"
 CONFIG_MOUNTS+=(-v "$MEMORY_DIR:/home/claude/.claude/projects")
+
+# 会話ログの長期保持と Markdown 書き出し（詳細は session-log/README.md）
+# - session-log/settings.json を entrypoint が `claude --settings` で読み込む
+#   （cleanupPeriodDays の延長と、応答ごとに Markdown を書き出すフック）
+# - Markdown は $WORKSPACE_DIR/.claude-logs に出力される
+SESSION_LOG_DIR="$SCRIPT_DIR/session-log"
+if [[ -f "$SESSION_LOG_DIR/settings.json" ]]; then
+    CONFIG_MOUNTS+=(-v "$SESSION_LOG_DIR:/opt/safeclaude/session-log:ro")
+fi
 
 # Run container
 exec docker run \
