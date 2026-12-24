@@ -1,0 +1,27 @@
+{
+  "cleanupPeriodDays": 3650,
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/safeclaude/session-log/export-markdown.cjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/safeclaude/session-log/export-markdown.cjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

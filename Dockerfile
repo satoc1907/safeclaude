@@ -48,11 +48,16 @@ if [ -f /tmp/.claude.json.host ]; then\n\
     require(\"fs\").writeFileSync(\"/home/claude/.claude.json\", JSON.stringify(data, null, 2));\n\
   " 2>/dev/null || cp /tmp/.claude.json.host /home/claude/.claude.json\n\
 fi\n\
+# 会話ログ設定（session-log/）がマウントされていれば読み込む\n\
+SETTINGS_FLAG=""\n\
+if [ -f /opt/safeclaude/session-log/settings.json ]; then\n\
+  SETTINGS_FLAG="--settings /opt/safeclaude/session-log/settings.json"\n\
+fi\n\
 CONTINUE_FLAG=""\n\
 if [ "${CLAUDE_CONTINUE:-}" = "1" ]; then\n\
   CONTINUE_FLAG="-c"\n\
 fi\n\
-exec claude $CONTINUE_FLAG --dangerously-skip-permissions --channels plugin:discord@claude-plugins-official\n' \
+exec claude $CONTINUE_FLAG $SETTINGS_FLAG --dangerously-skip-permissions --channels plugin:discord@claude-plugins-official\n' \
     > /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
 # rtk テレメトリ無効化
