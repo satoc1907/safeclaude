@@ -26,6 +26,8 @@ Arguments:
 Options:
   -b, --build     Dockerイメージを強制的に再ビルド
   -c, --continue  前回のセッションを再開（claude -c 相当）
+      --no-discord  Discord に接続せず、ターミナルの Claude Code だけを起動
+                  （複数のワークスペースを同時に動かすとき、会話が Discord 上で混ざらない）
   -e, --env       環境変数をコンテナに渡す (複数指定可、形式: KEY=VALUE)
   -r, --ro-dir    追加の読み取り専用マウント (複数指定可)
   -g, --gpus      GPUをコンテナに渡す (docker run --gpus all / NVIDIA Container Toolkit必要)
@@ -35,6 +37,7 @@ Options:
 Examples:
   $(basename "$0")                          # カレントディレクトリで起動（新規セッション）
   $(basename "$0") -c                       # 前回のセッションを再開
+  $(basename "$0") --no-discord             # Discord なしで起動
   $(basename "$0") ~/projects/myapp         # 指定ディレクトリで起動
   $(basename "$0") -c ~/projects/myapp      # 指定ディレクトリで前回セッション再開
   $(basename "$0") -b ~/projects/myapp      # イメージ再ビルドして起動
@@ -53,6 +56,7 @@ EOF
 # Parse arguments
 FORCE_BUILD=false
 CONTINUE_SESSION=false
+NO_DISCORD=false
 USE_GPU=false
 MOUNT_BOLTZ=false
 EXTRA_RO_MOUNTS=()
@@ -67,6 +71,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -c|--continue)
             CONTINUE_SESSION=true
+            shift
+            ;;
+        --no-discord)
+            NO_DISCORD=true
             shift
             ;;
         -e|--env)
@@ -117,6 +125,9 @@ echo "  Log (Markdown版): $WORKSPACE_DIR/.claude-logs"
 if [[ "$CONTINUE_SESSION" == true ]]; then
     echo "  Mode: 前回セッション再開 (-c)"
 fi
+if [[ "$NO_DISCORD" == true ]]; then
+    echo "  Discord: 使いません (--no-discord)"
+fi
 for envfile in "$HOME/.safeclaude.env" "$WORKSPACE_DIR/.env"; do
     if [[ -f "$envfile" ]]; then
         echo "  Env: $envfile"
@@ -163,6 +174,14 @@ if [[ "$CONTINUE_SESSION" == true ]]; then
     ENV_OPTS+=(-e "CLAUDE_CONTINUE=1")
 fi
 
+# --no-discord: Discord に接続しない。
+# entrypoint が --channels を付けずに起動し、Discord プラグインも無効にする（要・対応済みイメージ）。
+# 加えて下で channels ディレクトリ（bot token）をマウントしないので、
+# 再ビルド前の古いイメージでもトークンが無く、Discord には繋がらない。
+if [[ "$NO_DISCORD" == true ]]; then
+    ENV_OPTS+=(-e "CLAUDE_NO_DISCORD=1")
+fi
+
 # .env ファイルから環境変数を自動読み込み
 # ~/.safeclaude.env: マシン共通の秘密情報（APIトークン等）
 # $WORKSPACE_DIR/.env: プロジェクト固有の環境変数
@@ -198,7 +217,8 @@ if [[ -f "$SCRIPT_DIR/claude-global.md" ]]; then
     CONFIG_MOUNTS+=(-v "$SCRIPT_DIR/claude-global.md:/home/claude/.claude/CLAUDE.md:ro")
 fi
 
-if [[ -d "$HOME/.claude/channels" ]]; then
+# --no-discord のときは bot token をコンテナに渡さない
+if [[ "$NO_DISCORD" != true && -d "$HOME/.claude/channels" ]]; then
     CONFIG_MOUNTS+=(-v "$HOME/.claude/channels:/home/claude/.claude/channels")
 fi
 # .claude.json は直接マウントするとホスト固有パス情報でClaude Codeの起動がブロックされるため、
