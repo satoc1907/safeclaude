@@ -170,7 +170,8 @@ function render(lines) {
         if (!b) continue;
         if (b.type === 'text' && b.text && b.text.trim()) {
           heading('assistant', e.timestamp);
-          body.push(b.text.trim(), '');
+          // 直前がツールの箇条書きだと本文がその続きに見えるので、空行で区切る
+          body.push('', b.text.trim(), '');
         } else if (b.type === 'tool_use') {
           heading('assistant', e.timestamp);
           body.push(toolLine(b));
