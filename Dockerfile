@@ -43,11 +43,21 @@ SETTINGS_FLAG=""\n\
 if [ -f /opt/safeclaude/session-log/settings.json ]; then\n\
   SETTINGS_FLAG="--settings /opt/safeclaude/session-log/settings.json"\n\
 fi\n\
+# CLAUDE_NO_DISCORD=1（--no-discord）なら Discord に接続しない:\n\
+# --channels を付けず、Discord プラグインを無効にした設定を読み込む\n\
+CHANNELS_FLAG="--channels plugin:discord@claude-plugins-official"\n\
+if [ "${CLAUDE_NO_DISCORD:-}" = "1" ]; then\n\
+  CHANNELS_FLAG=""\n\
+  if [ -f /opt/safeclaude/session-log/settings.no-discord.json ]; then\n\
+    SETTINGS_FLAG="--settings /opt/safeclaude/session-log/settings.no-discord.json"\n\
+  fi\n\
+  echo "[safeclaude] Discord は使いません（--no-discord）"\n\
+fi\n\
 CONTINUE_FLAG=""\n\
 if [ "${CLAUDE_CONTINUE:-}" = "1" ]; then\n\
   CONTINUE_FLAG="-c"\n\
 fi\n\
-exec claude $CONTINUE_FLAG $SETTINGS_FLAG --dangerously-skip-permissions --channels plugin:discord@claude-plugins-official\n' \
+exec claude $CONTINUE_FLAG $SETTINGS_FLAG --dangerously-skip-permissions $CHANNELS_FLAG\n' \
     > /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
 # rtk テレメトリ無効化
