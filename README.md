@@ -18,6 +18,16 @@
 ---
 
 
+## 会話ログ
+
+セッションの記録はワークスペースごとに残ります。
+
+- `.claude-memory/` — 会話の全記録（`.jsonl`）と Claude のメモ。`-c` での再開に使われます
+- `.claude-logs/` — 人が読むための Markdown 版（応答のたびに自動更新、`INDEX.md` が一覧）
+
+30 日で消える既定の設定も延長しています。導入後は一度 `safeclaudediscord -b` で再ビルドしてください。
+詳細は [session-log/README.md](session-log/README.md) を参照。
+
 # SafeClaude
 
 > [!CAUTION]

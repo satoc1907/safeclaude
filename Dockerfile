@@ -51,13 +51,18 @@ persist_credentials() {\n\
 }\n\
 trap persist_credentials EXIT INT TERM\n\
 \n\
+# 会話ログ設定（session-log/）がマウントされていれば読み込む\n\
+SETTINGS_FLAG=""\n\
+if [ -f /opt/safeclaude/session-log/settings.json ]; then\n\
+  SETTINGS_FLAG="--settings /opt/safeclaude/session-log/settings.json"\n\
+fi\n\
 CONTINUE_FLAG=""\n\
 if [ "${CLAUDE_CONTINUE:-}" = "1" ]; then\n\
   CONTINUE_FLAG="-c"\n\
 fi\n\
 \n\
 # exec しない（trap を効かせるため）。claude 終了後に persist_credentials が実行される\n\
-claude $CONTINUE_FLAG --dangerously-skip-permissions --channels plugin:discord@claude-plugins-official\n' \
+claude $CONTINUE_FLAG $SETTINGS_FLAG --dangerously-skip-permissions --channels plugin:discord@claude-plugins-official\n' \
     > /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
 RUN mkdir -p /host /workspace && chown claude:claude /workspace
