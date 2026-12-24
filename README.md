@@ -18,6 +18,17 @@
 ---
 
 
+## Discord を使わずに起動する
+
+```bash
+safeclaudediscord --no-discord ~/projects/myapp
+```
+
+Discord に接続せず、ターミナルの Claude Code だけが立ち上がります。
+複数のワークスペースを同時に動かすとき、会話が Discord 上で混ざりません。
+`-c` などほかのオプションと併用でき、会話ログも通常どおり残ります。
+初回は一度 `safeclaudediscord -b` で再ビルドしてください。
+
 ## 会話ログ
 
 セッションの記録はワークスペースごとに残ります。
